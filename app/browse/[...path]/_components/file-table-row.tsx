@@ -4,7 +4,7 @@ import { S3Object } from "@/lib/aws";
 import { usePathname, useRouter } from "next/navigation";
 import { formatFileSize, isPreviewable } from "@/lib/utils";
 import Link from "next/link";
-import { Button } from "./ui/button";
+import { Button } from "@/components/ui/button";
 
 interface FileTableRowProps {
   object: S3Object;
