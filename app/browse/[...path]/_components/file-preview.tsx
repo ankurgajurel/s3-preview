@@ -23,7 +23,6 @@ export default function FilePreview({
   downloadPath,
 }: FilePreviewProps) {
   const [fileUrl, setFileUrl] = useState<string | null>(null);
-  const [csvData, setCsvData] = useState<string[][] | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -36,55 +35,18 @@ export default function FilePreview({
     setError(null);
 
     try {
-      const credentials = loadCredentials();
-      if (!credentials) {
-        setError("No credentials found");
-        return;
-      }
-
-      const result = await generateSignedUrl(credentials, bucketName, fileKey);
+      const result = await generateSignedUrl(bucketName, fileKey, fileName);
 
       if (result.error) {
         setError(result.error);
       } else if (result.url) {
         setFileUrl(result.url);
-
-        if (isCsv()) {
-          await fetchCsvData(result.url);
-        }
       }
     } catch (error) {
       setError(error instanceof Error ? error.message : "Failed to load file");
     } finally {
       setIsLoading(false);
     }
-  };
-
-  const fetchCsvData = async (url: string) => {
-    try {
-      const response = await fetch(url);
-      const text = await response.text();
-      const rows = parseCsv(text);
-      setCsvData(rows);
-    } catch (error) {
-      console.error("Failed to fetch CSV data:", error);
-    }
-  };
-
-  const parseCsv = (text: string): string[][] => {
-    const rows: string[][] = [];
-    const lines = text.split("\n");
-
-    for (const line of lines) {
-      if (line.trim()) {
-        const cells = line
-          .split(",")
-          .map((cell) => cell.trim().replace(/^"|"$/g, ""));
-        rows.push(cells);
-      }
-    }
-
-    return rows;
   };
 
   const getFileExtension = (fileName: string) => {
@@ -121,11 +83,8 @@ export default function FilePreview({
       "tsx",
       "css",
       "html",
+      "csv",
     ].includes(ext);
-  };
-
-  const isCsv = () => {
-    return getFileExtension(fileName) === "csv";
   };
 
   const isPdf = () => {
@@ -225,73 +184,29 @@ export default function FilePreview({
           </div>
         )}
 
-        {isCsv() && csvData && (
-          <div
-            className="bg-gray-50 p-4 rounded-lg overflow-auto"
-            style={{ maxHeight: "80vh" }}
-          >
-            <table className="min-w-full divide-y divide-gray-300">
-              <thead>
-                {csvData[0] && (
-                  <tr>
-                    {csvData[0].map((header, index) => (
-                      <th
-                        key={index}
-                        scope="col"
-                        className="py-3.5 pl-4 pr-3 text-left text-sm font-semibold text-gray-900 sm:pl-0"
-                      >
-                        {header}
-                      </th>
-                    ))}
-                  </tr>
-                )}
-              </thead>
-              <tbody className="divide-y divide-gray-200 bg-white">
-                {csvData.slice(1).map((row, rowIndex) => (
-                  <tr key={rowIndex}>
-                    {row.map((cell, cellIndex) => (
-                      <td
-                        key={cellIndex}
-                        className="whitespace-nowrap py-4 pl-4 pr-3 text-sm font-medium text-gray-900 sm:pl-0"
-                      >
-                        {cell}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        {!isImage() && !isVideo() && !isAudio() && !isPdf() && !isText() && (
+          <div className="text-center py-12">
+            <svg
+              className="mx-auto h-12 w-12 text-gray-400"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+              />
+            </svg>
+            <h3 className="mt-4 text-lg font-medium text-gray-900">
+              Preview not available
+            </h3>
+            <p className="mt-2 text-gray-500">
+              This file type cannot be previewed in the browser.
+            </p>
           </div>
         )}
-
-        {!isImage() &&
-          !isVideo() &&
-          !isAudio() &&
-          !isPdf() &&
-          !isText() &&
-          !isCsv() && (
-            <div className="text-center py-12">
-              <svg
-                className="mx-auto h-12 w-12 text-gray-400"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                />
-              </svg>
-              <h3 className="mt-4 text-lg font-medium text-gray-900">
-                Preview not available
-              </h3>
-              <p className="mt-2 text-gray-500">
-                This file type cannot be previewed in the browser.
-              </p>
-            </div>
-          )}
       </div>
     </div>
   );
